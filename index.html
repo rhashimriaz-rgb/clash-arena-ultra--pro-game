@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>🔥 Clash Arena ULTRA PRO</title>
+
+<style>
+body{
+margin:0;
+font-family:sans-serif;
+color:white;
+text-align:center;
+background:linear-gradient(rgba(0,0,0,0.7),rgba(0,0,0,0.9)),
+url('https://images.unsplash.com/photo-1542751371-adc38448a05e');
+background-size:cover;
+background-position:center;
+}
+
+.container{
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+height:100vh;
+padding:10px;
+}
+
+h1{
+font-size:8vw;
+color:#00ff99;
+text-shadow:0 0 25px #00ff99;
+}
+
+.box{
+background:rgba(0,0,0,0.7);
+padding:20px;
+border-radius:15px;
+width:95%;
+max-width:500px;
+}
+
+input{
+width:90%;
+padding:15px;
+font-size:20px;
+border-radius:10px;
+border:none;
+margin:10px;
+}
+
+button{
+padding:15px 25px;
+font-size:18px;
+border:none;
+border-radius:10px;
+background:#00ff99;
+cursor:pointer;
+margin:5px;
+}
+
+.score{
+display:flex;
+justify-content:space-between;
+width:95%;
+max-width:500px;
+font-size:22px;
+}
+
+.timer{
+font-size:28px;
+color:gold;
+}
+
+#question{
+font-size:6vw;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🔥 Clash Arena ULTRA</h1>
+
+<div class="box" id="nameBox">
+<input id="name" placeholder="Enter Name">
+<br>
+<button onclick="nextStep()">Next</button>
+</div>
+
+<div class="box" id="modeBox" style="display:none;">
+<h2>Select Mode</h2>
+<button onclick="startAI()">Play with AI</button>
+<button onclick="showRoom()">Play with Opponent</button>
+</div>
+
+<div class="box" id="roomBox" style="display:none;">
+<input id="roomId" placeholder="Enter Room ID">
+<br>
+<button onclick="joinRoom()">Join</button>
+<p id="status"></p>
+</div>
+
+<div id="game" style="display:none;">
+<div class="score">
+<span id="player">YOU: 0</span>
+<span id="opp">OPP: 0</span>
+</div>
+
+<div class="timer" id="timer">120</div>
+
+<h2 id="question"></h2>
+
+<input id="answer" placeholder="Type answer">
+<br>
+<button onclick="submitAnswer()">Send</button>
+
+<div id="log"></div>
+</div>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+let name="", score=0, oppScore=0, mode="ai";
+let qIndex=0, timer;
+let used=[];
+
+const questions=[
+
+{q:"Name Pakistani Drinks",a:["pepsi","coke","pakola","roohafza","jam-e-shirin","sting","revive","gourmet cola"]},
+
+{q:"Name Pakistani Brands",a:["khaadi","j.","gul ahmed","sapphire","bonanza","edenrobe","outfitters","limelight"]},
+
+{q:"Name Pakistani Rappers",a:["talha anjum","talhah yunus","young stunners","bohemia","faris shafi","rap demon","jokhay"]},
+
+{q:"Name Pakistani YouTubers",a:["ducky","rajab butt","maaz safder","sham idrees","mooroo","irfan junejo","sistrology"]},
+
+{q:"Name Pakistani Cities",a:["karachi","lahore","islamabad","multan","faisalabad","gujranwala","peshawar"]},
+
+{q:"Name Pakistani Foods",a:["biryani","karahi","haleem","nihari","pulao","chapli kebab","tikka"]},
+
+{q:"Name Mobile Apps",a:["tiktok","facebook","instagram","whatsapp","snapchat","youtube","telegram"]},
+
+{q:"Name World Games",a:["pubg","free fire","gta","minecraft","call of duty","valorant","fifa"]},
+
+{q:"Name Pakistani TikTokers",a:["jannat mirza","kanwal aftab","zulqarnain","areeka haq","adil rajput"]},
+
+{q:"Name Pakistani Actors",a:["fawad khan","mahira khan","humayun saeed","fahad mustafa","imran abbas"]},
+
+{q:"Name Pakistani Clothing Brands",a:["khaadi","j.","sapphire","limelight","outfitters","edenrobe"]},
+
+{q:"Name Pakistani Fast Food",a:["burger","pizza","broast","shawarma","zinger","fries"]},
+
+{q:"Name Pakistani Singers",a:["atif aslam","rahat fateh ali khan","ali zafar","asrar","atif"]},
+
+{q:"Name Pakistani TikTok Trends",a:["lipsync","comedy","dance","prank","reaction"]},
+
+{q:"Petrol Price Pakistan (Closest wins)",a:["321","322","320","319","318","325"],special:true}
+
+];
+
+function nextStep(){
+name=document.getElementById("name").value.trim();
+if(!name)return alert("Enter name");
+
+document.getElementById("nameBox").style.display="none";
+document.getElementById("modeBox").style.display="block";
+}
+
+function startAI(){
+mode="ai";
+startGame();
+}
+
+function showRoom(){
+document.getElementById("modeBox").style.display="none";
+document.getElementById("roomBox").style.display="block";
+}
+
+function joinRoom(){
+let room=document.getElementById("roomId").value;
+if(!room)return alert("Enter room");
+
+document.getElementById("status").innerText="Searching...";
+
+setTimeout(()=>{
+document.getElementById("status").innerText="Connected!";
+mode="multi";
+startGame();
+},2000);
+}
+
+function startGame(){
+document.getElementById("roomBox").style.display="none";
+document.getElementById("modeBox").style.display="none";
+document.getElementById("game").style.display="block";
+
+score=0; oppScore=0; qIndex=0;
+loadQ();
+}
+
+function loadQ(){
+if(qIndex>=questions.length)return endGame();
+
+used=[];
+
+document.getElementById("question").innerText=questions[qIndex].q;
+document.getElementById("answer").value="";
+document.getElementById("log").innerHTML="";
+
+startTimer();
+}
+
+function startTimer(){
+let t=120;
+document.getElementById("timer").innerText=t;
+
+clearInterval(timer);
+
+timer=setInterval(()=>{
+t--;
+document.getElementById("timer").innerText=t;
+
+if(t<=0){
+clearInterval(timer);
+nextQ();
+}
+},1000);
+}
+
+function submitAnswer(){
+let input=document.getElementById("answer");
+let ans=input.value.toLowerCase().trim();
+if(!ans)return;
+
+let q=questions[qIndex];
+
+if(used.includes(ans)){
+log("❌ REJECTED (Duplicate)");
+input.value="";
+input.focus();
+return;
+}
+
+if(q.a.includes(ans)){
+score+=10;
+used.push(ans);
+log(name+" → "+ans+" ✅");
+}else{
+log(name+" → "+ans+" ❌ REJECTED");
+}
+
+input.value="";
+input.focus();
+
+if(mode=="ai") aiTurn();
+
+update();
+}
+
+function aiTurn(){
+let q=questions[qIndex];
+let avail=q.a.filter(a=>!used.includes(a));
+if(avail.length==0)return;
+
+let ai=avail[Math.floor(Math.random()*avail.length)];
+used.push(ai);
+oppScore+=10;
+
+log("AI → "+ai);
+update();
+}
+
+function update(){
+document.getElementById("player").innerText=name+": "+score;
+document.getElementById("opp").innerText=(mode=="ai"?"AI":"OPP")+": "+oppScore;
+}
+
+function log(t){
+document.getElementById("log").innerHTML+=t+"<br>";
+}
+
+function nextQ(){
+qIndex++;
+setTimeout(loadQ,1000);
+}
+
+function endGame(){
+let win=score>oppScore?"🏆 YOU WIN":"😈 OPP WINS";
+document.getElementById("game").style.display="none";
+document.getElementById("result").innerHTML="<h1>"+win+"</h1>";
+}
+
+</script>
+
+</body>
+</html>"player").innerText=name+": "+score;
+document.getElementById("opp").innerText=(mode=="ai"?"AI":"OPP")+": "+oppScore;
+}
+
+function log(t){
+document.getElementById("log").innerHTML+=t+"<br>";
+}
+
+function nextQ(){
+qIndex++;
+setTimeout(loadQ,1000);
+}
+
+function endGame(){
+let win = score>oppScore ? "🏆 YOU WIN" : "🤖 OPPONENT WINS";
+document.getElementById("game").style.display="none";
+document.getElementById("result").innerHTML="<h1>"+win+"</h1><h2>"+score+" vs "+oppScore+"</h2>";
+}
+
+</script>
+
+</body>
+</html>
